@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Knowledge centre</title>
+<style>
+  :root { color-scheme: light dark; --page: light-dark(#fff, #161716); --soft: light-dark(#f4f5f4, #1e201f); --line: light-dark(#dfe2e0, #343735); --ink: light-dark(#171a18, #f0f2f1); --dim: light-dark(#59605c, #a3aaa6); --on: light-dark(#157347, #5fd394); --on-ink: light-dark(#fff, #0d1a13); }
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; max-width: 1160px; padding: 48px 20px; background: var(--page); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  h1, h2, p { margin: 0; }
+  h1 { font-size: 24px; margin-bottom: 20px; }
+  h2 { font-size: 17px; line-height: 1.3; overflow-wrap: anywhere; text-wrap: balance; }
+  p { color: var(--dim); font-size: 14px; margin-top: 4px; }
+  :focus-visible { outline: 2px solid var(--on); outline-offset: 2px; }
+  input { font: inherit; color: inherit; width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--page); }
+  ul { list-style: none; margin: 20px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  li { border: 1px solid var(--line); border-radius: 12px; padding: 18px; min-height: 168px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; }
+  li[hidden] { display: none; }
+  .top { display: flex; justify-content: space-between; gap: 12px; }
+  .state { font-size: 14px; white-space: nowrap; color: var(--dim); }
+  .state.running { color: var(--on); }
+  .state.running::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: currentColor; margin-right: 6px; }
+  .foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+  button, .btn { font: inherit; font-size: 15px; color: inherit; text-decoration: none; cursor: pointer; padding: 7px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--page); display: inline-flex; align-items: center; gap: 8px; }
+  button:hover, .btn:hover { background: var(--soft); }
+  .start, .start:hover { background: var(--on); border-color: var(--on); color: var(--on-ink); font-weight: 600; }
+  .commands { width: min(760px, 92vw); border: 1px solid var(--line); border-radius: 12px; padding: 20px; background: var(--page); color: var(--ink); }
+  .commands::backdrop { background: rgb(0 0 0 / .4); }
+  pre { margin: 12px 0 16px; padding: 14px; border-radius: 8px; background: var(--soft); overflow-x: auto; font: 13px/1.6 ui-monospace, monospace; }
+  @media (max-width: 900px) { ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 600px) { ul { grid-template-columns: minmax(0, 1fr); } }
+</style>
+<h1>Knowledge centre</h1>
+<input id="q" type="search" placeholder="Search" aria-label="Search" autofocus autocomplete="off">
+<ul><!--TOOLS--></ul>
+<p id="none" role="status" hidden>Nothing matches. Clear the search to see everything.</p>
+<script>
+  const items = [...document.querySelectorAll('li')];
+  const q = document.getElementById('q'), none = document.getElementById('none');
+  q.oninput = () => {
+    const words = q.value.toLowerCase().split(/\s+/);
+    for (const li of items) li.hidden = !words.every(w => li.dataset.name.toLowerCase().includes(w));
+    none.hidden = items.some(li => !li.hidden);
+  };
+  q.oninput();
+  q.onkeydown = e => { if (e.key === 'Enter') items.find(li => !li.hidden)?.querySelector('.start').click(); };
+
+  for (const btn of document.querySelectorAll('.copy')) btn.onclick = async () => {
+    await navigator.clipboard.writeText(btn.closest('.commands').querySelector('pre').textContent);
+    btn.textContent = 'Copied';
+  };
+
+  async function showStatus() {
+    const status = await fetch('/status').then(r => r.json()).catch(() => ({}));
+    for (const li of items) {
+      const now = status[li.dataset.name] ?? '', state = li.querySelector('.state'), start = li.querySelector('.start');
+      const text = { running: 'Running', starting: 'Starting…' }[now] ?? '', action = now ? 'Open' : 'Start';
+      if (state.textContent === text) continue;
+      state.textContent = text;
+      state.className = `state ${now}`;
+      start.querySelector('span').textContent = action;
+      start.setAttribute('aria-label', `${action} ${li.dataset.name}`);
+    }
+  }
+  showStatus();
+  setInterval(() => document.hidden || showStatus(), 2000);
+  document.onvisibilitychange = () => document.hidden || showStatus();
+</script>
+</html>

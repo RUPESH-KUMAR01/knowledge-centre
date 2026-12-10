@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plan: the /make-tool skill</title>
+<style>
+:root{color-scheme:light dark;--page:light-dark(#fff,#161716);--soft:light-dark(#f4f5f4,#1e201f);--line:light-dark(#dfe2e0,#343735);--ink:light-dark(#171a18,#f0f2f1);--dim:light-dark(#59605c,#a3aaa6);--on:light-dark(#157347,#5fd394);--onink:light-dark(#fff,#0d1a13)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:1000px;margin:auto;padding:48px 20px 96px}
+h1,h2,h3{text-wrap:balance;line-height:1.2;margin:0}h1{font-size:32px}h2{font-size:21px}
+p{margin:8px 0 0;max-width:65ch;text-wrap:pretty}.dim{color:var(--dim)}
+section{margin-top:64px}
+.tag{font-size:13px;font-weight:600;color:var(--on);margin-left:8px}
+.mock{margin-top:20px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--page)}
+.trade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:8px;font-size:15px}
+input,textarea,button{font:inherit;color:inherit}
+.mock ul{list-style:none;margin:0;padding:0}
+.search{width:100%;border:1px solid var(--line);border-radius:8px;background:var(--page);padding:10px 12px}
+:focus-visible{outline:2px solid var(--on);outline-offset:2px}
+.run{color:var(--on);font-size:14px;white-space:nowrap}.run::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--on);margin-right:6px}
+
+
+.term{margin-top:16px;border:1px solid var(--line);border-radius:12px;background:var(--soft);padding:16px 18px;font:14px/1.7 ui-monospace,monospace;overflow-wrap:anywhere}
+.term .you{font-weight:600}.term .dim{display:block}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:0;list-style:none;margin:20px 0 0;counter-reset:n}
+.flow li{border:1px solid var(--line);border-radius:12px;padding:16px;counter-increment:n}.flow li.new{border-color:var(--on)}
+.flow li::before{content:counter(n);color:var(--on);font-weight:600}.flow h3{font-size:16px;margin-top:4px}.flow p{font-size:14px}
+table{width:100%;border-collapse:collapse;margin-top:16px;font-size:15px}th,td{text-align:left;vertical-align:top;padding:10px 12px 10px 0;border-bottom:1px solid var(--line)}th{font-weight:500;color:var(--dim)}
+form textarea{width:100%;margin-top:6px;border:1px solid var(--line);border-radius:8px;background:var(--page);padding:10px}
+form{border:1px solid var(--line);border-radius:12px;padding:24px;margin-top:16px}
+.go{margin-top:16px;border:0;border-radius:8px;background:var(--on);color:var(--onink);padding:10px 18px;font-weight:600;cursor:pointer}
+@media(max-width:700px){.flow{grid-template-columns:minmax(0,1fr)}}
+</style></head><body><main>
+<h1>Plan: the /make-tool skill</h1>
+<p>One command puts anything in your knowledge centre. After that, you say “start” and it opens. Nothing is built yet.</p>
+
+<section style="margin-top:40px"><h2>What you type</h2>
+<div class="term"><span class="you">/make-tool JSON formatter</span><span class="dim">Makes a new tool with that name (lavish page first, as usual) and adds its block.</span><br>
+<span class="you">/make-tool ~/Desktop/projects/holo_buddy</span><span class="dim">Adds an existing project: works out its start commands, tests them, then adds its block.</span><br>
+<span class="you">/make-tool</span><span class="dim">With nothing after it: adds whatever we just made in the chat, or the project folder you are in.</span><br>
+<span class="you">start JSON formatter</span><span class="dim">Opens its tab, the same as pressing Start. Works from any folder.</span></div>
+<p class="dim">Adding an existing project leaves it where it is. Only a small start script goes in the knowledge centre.</p></section>
+
+<section><h2>What happens on every start</h2>
+<ol class="flow"><li class="new"><h3>git pull</h3><p>Only if the project uses git.</p></li><li class="new"><h3>Install packages</h3><p>npm, pnpm, yarn or pip, whichever it uses. Maven projects are rebuilt.</p></li><li><h3>Start backends</h3><p>As today.</p></li><li><h3>Open the page</h3><p>As today.</p></li></ol>
+<p>The first two are new. They apply to the Start button as well as “start”, and to your three existing projects. Their output appears under Logs.</p></section>
+
+<section><h2>When something goes wrong</h2>
+<table><thead><tr><th>If</th><th>Then</th></tr></thead><tbody>
+<tr><td>You are offline, or GitHub is down</td><td>It starts the copy you have, and the logs say so.</td></tr>
+<tr><td>You have unsaved work that clashes with the new code</td><td>The pull is skipped. Your work is never overwritten, merged or stashed.</td></tr>
+<tr><td>Installing packages fails</td><td>It tries to start with the packages you already have.</td></tr>
+<tr><td>The new code itself is broken</td><td>The tab says it did not start, with a link to the logs.</td></tr></tbody></table></section>
+
+<section><h2>The cost</h2>
+<p><strong>Slower starts.</strong> Expect a few extra seconds each time, and a minute or more when packages really changed. Event management is slowest, because its Java code is rebuilt on each start.</p>
+<p><strong>New code runs without you seeing it.</strong> Anyone who can push to a project’s GitHub repo can run code on your laptop the next time you press Start. That is fine for repos only you push to; think twice for shared ones.</p></section>
+
+<section><h2>Go ahead?</h2>
+<form data-lavish-question="make-tool"><label>Anything to change? (optional)<textarea name="note" rows="3"></textarea></label><button class="go" type="submit">Build this</button> <span id="sent" role="status"></span></form></section>
+</main><script>
+document.querySelector('form').onsubmit = e => {
+  e.preventDefault();
+  const note = new FormData(e.target).get('note').trim(), sent = document.getElementById('sent');
+  if (!window.lavish) { sent.textContent = 'Open this page through lavish to send, or tell Claude.'; return; }
+  window.lavish.queuePrompt('Approved: build the /make-tool plan.' + (note ? ' Changes: ' + note : ''), { tag: 'choice', text: 'Build /make-tool', element: e.target, data: { note } });
+  window.lavish.sendQueuedPrompts();
+  sent.textContent = 'Sent.';
+};
+</script></body></html>

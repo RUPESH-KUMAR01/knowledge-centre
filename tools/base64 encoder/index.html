@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>base64 encoder</title>
+<style>
+  :root { color-scheme: light dark; --page: light-dark(#fff, #161716); --soft: light-dark(#f4f5f4, #1e201f); --line: light-dark(#dfe2e0, #343735); --ink: light-dark(#171a18, #f0f2f1); --on: light-dark(#157347, #5fd394); --bad: light-dark(#b3261e, #ff8a80); }
+  body { margin: 0 auto; max-width: 1160px; padding: 48px 20px; background: var(--page); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  h1 { font-size: 24px; margin: 0 0 20px; }
+  main { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-weight: 600; }
+  textarea { box-sizing: border-box; width: 100%; height: 50dvh; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); color: inherit; font: 14px/1.5 ui-monospace, monospace; }
+  button { font: inherit; font-size: 14px; color: inherit; padding: 4px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--page); cursor: pointer; }
+  button:hover { background: var(--soft); }
+  :focus-visible { outline: 2px solid var(--on); outline-offset: 2px; }
+  #error { color: var(--bad); margin: 8px 0 0; }
+  @media (max-width: 640px) { main { grid-template-columns: minmax(0, 1fr); } textarea { height: 30dvh; } }
+</style>
+<h1>base64 encoder</h1>
+<main>
+  <div><div class="head"><label for="text">Text</label><button type="button" data-for="text" aria-label="Copy text">Copy</button></div>
+    <textarea id="text" autofocus spellcheck="false"></textarea></div>
+  <div><div class="head"><label for="b64">Base64</label><button type="button" data-for="b64" aria-label="Copy base64">Copy</button></div>
+    <textarea id="b64" spellcheck="false" aria-describedby="error"></textarea><p id="error" role="alert"></p></div>
+</main>
+<script>
+  const text = document.getElementById('text'), b64 = document.getElementById('b64'), error = document.getElementById('error');
+  const showError = message => { error.textContent = message; b64.setAttribute('aria-invalid', !!message); };
+  text.oninput = () => {
+    showError('');
+    b64.value = btoa(Array.from(new TextEncoder().encode(text.value), b => String.fromCharCode(b)).join(''));
+  };
+  b64.oninput = () => {
+    showError('');
+    text.value = '';
+    try {
+      const bytes = Uint8Array.from(atob(b64.value.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+      text.value = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    } catch {
+      showError('This is not valid base64 text.');
+    }
+  };
+  for (const btn of document.querySelectorAll('button')) btn.onclick = async () => {
+    await navigator.clipboard.writeText(document.getElementById(btn.dataset.for).value);
+    btn.textContent = 'Copied';
+    setTimeout(() => btn.textContent = 'Copy', 1500);
+  };
+</script>
+</html>

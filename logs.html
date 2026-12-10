@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Logs</title>
+<style>
+  :root { color-scheme: light dark; --page: light-dark(#fff, #161716); --soft: light-dark(#f4f5f4, #1e201f); --line: light-dark(#dfe2e0, #343735); --ink: light-dark(#171a18, #f0f2f1); --on: light-dark(#157347, #5fd394); }
+  body { margin: 0; height: 100dvh; display: flex; flex-direction: column; background: var(--page); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+  h1 { font-size: 18px; margin: 0; }
+  select { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--page); color: inherit; }
+  pre { flex: 1; margin: 0; padding: 16px 20px; overflow: auto; background: var(--soft); font: 13px/1.6 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+  :focus-visible { outline: 2px solid var(--on); outline-offset: -2px; }
+</style>
+<header><h1></h1><label>Show <select><option value="">everything</option></select></label></header>
+<pre tabindex="0" aria-label="Log output"></pre>
+<script>
+  const name = location.pathname.slice('/logs/'.length);
+  const pre = document.querySelector('pre'), select = document.querySelector('select');
+  document.title = document.querySelector('h1').textContent = `${decodeURIComponent(name)} logs`;
+
+  async function refresh() {
+    let text;
+    try {
+      text = await fetch(`/log/${name}`).then(r => r.ok ? r.text() : Promise.reject());
+    } catch {
+      return; // the hub is restarting; keep what is on screen
+    }
+    const lines = text.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '').split('\n');
+    for (const line of lines) {
+      const label = line.match(/^\[([\w-]+)\] /)?.[1];
+      if (label && ![...select.options].some(o => o.value === label)) select.add(new Option(label, label));
+    }
+    const shown = lines.filter(l => !select.value || l.startsWith(`[${select.value}] `)).join('\n')
+      || 'No logs yet. They appear once you press Start.';
+    if (pre.textContent === shown) return;
+    // Follow new lines, unless the reader has scrolled up.
+    const atEnd = pre.scrollHeight - pre.scrollTop - pre.clientHeight < 40;
+    pre.textContent = shown;
+    if (atEnd) pre.scrollTop = pre.scrollHeight;
+  }
+  select.onchange = refresh;
+  refresh();
+  setInterval(() => document.hidden || refresh(), 1000);
+  document.onvisibilitychange = () => document.hidden || refresh();
+</script>
+</html>

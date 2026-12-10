@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Tool</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; font: 16px system-ui, sans-serif; }
+  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: Canvas; }
+  p { text-align: center; margin-top: 40vh; }
+</style>
+<p id="status" role="status">Starting… This can take a minute when there are updates. <a id="logs" target="_blank">See the logs</a></p>
+<script>
+  // While this socket is open the tool's server runs; closing the tab closes it.
+  const name = location.pathname.slice('/t/'.length);
+  const status = document.getElementById('status');
+  document.title = decodeURIComponent(name);
+  document.getElementById('logs').href = `/logs/${name}`;
+  const ws = new WebSocket(`ws://${location.host}/live/${name}`);
+  let frame;
+  ws.onmessage = ({ data }) => {
+    if (data === 'failed') {
+      status.innerHTML = `This did not start. <a href="/logs/${name}">See the logs</a>`;
+      ws.onclose = null;
+      ws.close();
+      return;
+    }
+    frame = document.createElement('iframe');
+    frame.title = document.title;
+    frame.allow = 'clipboard-read; clipboard-write; fullscreen';
+    // The query stops the browser showing a cached copy after the tool is edited.
+    frame.src = `http://127.0.0.1:${data}/?t=${Date.now()}`;
+    frame.onload = () => frame.focus();
+    document.body.append(frame);
+  };
+  ws.onclose = () => {
+    frame?.remove();
+    status.innerHTML = `This has stopped. <a href="">Start it again</a> or <a href="/logs/${name}">see the logs</a>.`;
+  };
+</script>
+</html>
