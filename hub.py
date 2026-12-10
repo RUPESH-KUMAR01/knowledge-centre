@@ -14,6 +14,7 @@ from urllib.parse import quote, unquote
 ROOT = Path(__file__).resolve().parent
 TOOLS = ROOT / "tools"
 LOGS = ROOT / "logs"
+FILES = ROOT / "files"  # documents: files/<project>/<name>.html
 PORT = 7777
 GRACE = 3  # seconds a server outlives its last tab, so a page reload doesn't restart it
 START_TIMEOUT = 600  # a start may include installing packages
@@ -120,6 +121,13 @@ def block(i, name):
 <div class="foot"><button type="button" popovertarget="c{i}">Close</button><button type="button" class="copy">Copy</button></div></div></li>"""
 
 
+def docs():
+    """{folder: [[document, time changed], ...]}, newest first, with "other" as the last folder."""
+    folders = sorted((d for d in FILES.iterdir() if d.is_dir()), key=lambda d: (d.name == "other", d.name.lower()))
+    return {d.name: sorted(([f.stem, f.stat().st_mtime] for f in d.glob("*.html")), key=lambda doc: -doc[1])
+            for d in folders}
+
+
 def read_log(name):
     try:
         with open(LOGS / f"{name}.log", "rb") as f:
@@ -158,10 +166,15 @@ class Handler(BaseHTTPRequestHandler):
         path = unquote(self.path.partition("?")[0])
         _, _, name = path[1:].partition("/")
         if self.headers["Host"] != host:  # localhost, or another site's DNS pointed at us
-            self.reply(302, location=f"http://{host}/")
+            self.reply(302, headers={"Location": f"http://{host}/"})
         elif path == "/":
             items = "".join(block(i, n) for i, n in enumerate(tool_names()))
-            self.reply(200, (ROOT / "home.html").read_text().replace("<!--TOOLS-->", items))
+            self.reply(200, (ROOT / "home.html").read_text().replace("<!--TOOLS-->", items)
+                       .replace("/*DOCS*/", json.dumps(docs()).replace("<", "\\u003c")))
+        elif path.startswith("/docs/") and name in {f"{d}/{doc[0]}.html" for d, found in docs().items() for doc in found}:
+            # Sandboxed, so a script in a document cannot read logs or start tools.
+            self.reply(200, (FILES / name).read_text(errors="replace"), headers={"Content-Security-Policy":
+                       "sandbox allow-scripts allow-forms allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox"})
         elif path == "/status":
             self.reply(200, json.dumps({t.name: "running" if t.ready else "starting"
                                         for t in list(running.values()) if t.proc.poll() is None}), "application/json")
@@ -179,14 +192,14 @@ class Handler(BaseHTTPRequestHandler):
         else:
             self.reply(404, "Not found")
 
-    def reply(self, status, body="", kind="text/html", location=None):
+    def reply(self, status, body="", kind="text/html", headers={}):
         data = body.encode()
         self.send_response(status)
         self.send_header("Content-Type", f"{kind}; charset=utf-8")
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
-        if location:
-            self.send_header("Location", location)
+        for header, value in headers.items():
+            self.send_header(header, value)
         self.end_headers()
         self.wfile.write(data)
 

@@ -6,16 +6,36 @@
 <style>
   :root { color-scheme: light dark; --page: light-dark(#fff, #161716); --soft: light-dark(#f4f5f4, #1e201f); --line: light-dark(#dfe2e0, #343735); --ink: light-dark(#171a18, #f0f2f1); --dim: light-dark(#59605c, #a3aaa6); --on: light-dark(#157347, #5fd394); --on-ink: light-dark(#fff, #0d1a13); }
   * { box-sizing: border-box; }
-  body { margin: 0 auto; max-width: 1160px; padding: 48px 20px; background: var(--page); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  body { margin: 0 auto; max-width: 1160px; padding: 24px 20px 48px; background: var(--page); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
   h1, h2, p { margin: 0; }
-  h1 { font-size: 24px; margin-bottom: 20px; }
+  h1 { font-size: 20px; }
   h2 { font-size: 17px; line-height: 1.3; overflow-wrap: anywhere; text-wrap: balance; }
   p { color: var(--dim); font-size: 14px; margin-top: 4px; }
   :focus-visible { outline: 2px solid var(--on); outline-offset: 2px; }
-  input { font: inherit; color: inherit; width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--page); }
-  ul { list-style: none; margin: 20px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-  li { border: 1px solid var(--line); border-radius: 12px; padding: 18px; min-height: 168px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; }
-  li[hidden] { display: none; }
+  input { font: inherit; color: inherit; width: 100%; padding: 7px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--page); }
+  [hidden] { display: none !important; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 20px; }
+  #q { width: min(340px, 100%); }
+  nav.tabs { display: flex; gap: 8px; margin-left: auto; }
+  #tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+  #tools > li { border: 1px solid var(--line); border-radius: 12px; padding: 18px; min-height: 168px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; }
+  #docs { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: 420px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  #docs nav { background: var(--soft); border-right: 1px solid var(--line); padding: 10px; }
+  #docs a { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; border-radius: 8px; }
+  #docs nav a { padding: 8px 10px; }
+  #docs nav a:hover, #docs nav [aria-current] { background: var(--page); }
+  #docs nav [aria-current] { font-weight: 600; }
+  #docs a span { min-width: 0; overflow-wrap: anywhere; }
+  #docs .count { margin-left: auto; color: var(--dim); font-weight: 400; font-variant-numeric: tabular-nums; }
+  .list { padding: 14px 18px; min-width: 0; }
+  svg { flex: none; }
+  #docs svg { color: var(--dim); }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  th { text-align: left; font-size: 14px; font-weight: 500; color: var(--dim); }
+  th, td { border-bottom: 1px solid var(--line); padding: 10px 8px; }
+  td:last-child { color: var(--dim); white-space: nowrap; width: 130px; font-variant-numeric: tabular-nums; }
+  #docs td a:hover { text-decoration: underline; }
   .top { display: flex; justify-content: space-between; gap: 12px; }
   .state { font-size: 14px; white-space: nowrap; color: var(--dim); }
   .state.running { color: var(--on); }
@@ -27,23 +47,96 @@
   .commands { width: min(760px, 92vw); border: 1px solid var(--line); border-radius: 12px; padding: 20px; background: var(--page); color: var(--ink); }
   .commands::backdrop { background: rgb(0 0 0 / .4); }
   pre { margin: 12px 0 16px; padding: 14px; border-radius: 8px; background: var(--soft); overflow-x: auto; font: 13px/1.6 ui-monospace, monospace; }
-  @media (max-width: 900px) { ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (max-width: 600px) { ul { grid-template-columns: minmax(0, 1fr); } }
+  .tabs [aria-current] { background: var(--on); border-color: var(--on); color: var(--on-ink); font-weight: 600; }
+  @media (max-width: 900px) { #tools { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 600px) { #tools, #docs { grid-template-columns: minmax(0, 1fr); } }
 </style>
-<h1>Knowledge centre</h1>
-<input id="q" type="search" placeholder="Search" aria-label="Search" autofocus autocomplete="off">
-<ul><!--TOOLS--></ul>
-<p id="none" role="status" hidden>Nothing matches. Clear the search to see everything.</p>
+<header>
+  <button type="button" id="search" aria-expanded="false" aria-controls="q"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7" cy="7" r="5"/><path d="M11 11l4 4"/></svg>Search</button>
+  <input id="q" type="search" placeholder="Search tools and docs" aria-label="Search tools and docs" autocomplete="off" hidden>
+  <h1>Knowledge centre</h1>
+  <nav class="tabs" aria-label="Sections"><a class="btn" href="#">Tools</a><a class="btn" href="#docs">Docs</a></nav>
+</header>
+<main>
+  <ul id="tools"><!--TOOLS--></ul>
+  <section id="docs" aria-label="Documents">
+    <nav aria-label="Folders"><ul id="folders"></ul></nav>
+    <div class="list"><h2 id="where"></h2>
+      <table><thead><tr><th scope="col">Name</th><th scope="col">Changed</th></tr></thead><tbody id="rows"></tbody></table>
+      <p id="empty">No documents here yet. Make one in Claude Code with /make-html.</p></div>
+  </section>
+  <p id="none" role="status" hidden>Nothing matches. Clear the search to see everything.</p>
+</main>
+<template id="dir"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 13V3h5l2 2h7v8z"/></svg></template>
+<template id="doc"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 1h6l4 4v10H3z"/></svg></template>
 <script>
-  const items = [...document.querySelectorAll('li')];
-  const q = document.getElementById('q'), none = document.getElementById('none');
-  q.oninput = () => {
-    const words = q.value.toLowerCase().split(/\s+/);
-    for (const li of items) li.hidden = !words.every(w => li.dataset.name.toLowerCase().includes(w));
-    none.hidden = items.some(li => !li.hidden);
+  const DOCS = /*DOCS*/;
+  const $ = id => document.getElementById(id);
+  const items = [...document.querySelectorAll('#tools > li')], q = $('q'), tabs = document.querySelectorAll('.tabs a');
+
+  function link(href, icon, text) {
+    const a = document.createElement('a'), span = document.createElement('span');
+    a.href = href;
+    span.textContent = text;
+    a.append($(icon).content.cloneNode(true), span);
+    return a;
+  }
+
+  function render() {
+    const words = q.value.toLowerCase().split(/\s+/).filter(Boolean), searching = words.length > 0;
+    const matches = text => words.every(w => text.toLowerCase().includes(w));
+    const [page, wanted] = decodeURIComponent(location.hash.slice(1)).split(/\/(.*)/);
+    const onDocs = page === 'docs', folder = wanted in DOCS ? wanted : Object.keys(DOCS)[0];
+    tabs[0].toggleAttribute('aria-current', !onDocs);
+    tabs[1].toggleAttribute('aria-current', onDocs);
+
+    for (const li of items) li.hidden = !matches(li.dataset.name);
+    const found = Object.entries(DOCS).flatMap(([dir, list]) => list.map(([name, changed]) => ({ dir, name, changed })))
+      .filter(d => searching ? matches(`${d.dir} ${d.name}`) : d.dir === folder);
+    const anyTool = items.some(li => !li.hidden);
+    $('tools').hidden = searching ? !anyTool : onDocs;
+    $('docs').hidden = searching ? !found.length : !onDocs;
+    $('none').hidden = !searching || anyTool || found.length > 0;
+
+    $('folders').replaceChildren(...Object.entries(DOCS).map(([dir, list]) => {
+      const li = document.createElement('li'), a = link(`#docs/${encodeURIComponent(dir)}`, 'dir', dir), count = document.createElement('span');
+      count.className = 'count';
+      count.textContent = list.length;
+      if (dir === folder && !searching) a.setAttribute('aria-current', 'true');
+      a.append(count);
+      li.append(a);
+      return li;
+    }));
+    $('where').textContent = searching ? 'Documents found' : folder ?? '';
+    $('rows').replaceChildren(...found.map(d => {
+      const tr = document.createElement('tr');
+      const a = link(`/docs/${encodeURIComponent(d.dir)}/${encodeURIComponent(d.name)}.html`, 'doc', searching ? `${d.dir} / ${d.name}` : d.name);
+      a.target = '_blank';
+      tr.insertCell().append(a);
+      tr.insertCell().textContent = new Date(d.changed * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+      return tr;
+    }));
+    $('rows').parentElement.hidden = !found.length;
+    $('empty').hidden = found.length > 0;
+  }
+
+  function toggleSearch(open) {
+    q.hidden = !open;
+    $('search').setAttribute('aria-expanded', open);
+    q.value = '';
+    render();
+    if (open) q.focus();
+  }
+  $('search').onclick = () => toggleSearch(q.hidden);
+  q.oninput = render;
+  q.onkeydown = e => {
+    if (e.key === 'Escape') { toggleSearch(false); $('search').focus(); }
+    if (e.key === 'Enter' && q.value.trim()) (items.find(li => !li.hidden)?.querySelector('.start') ?? document.querySelector('#rows a'))?.click();
   };
-  q.oninput();
-  q.onkeydown = e => { if (e.key === 'Enter') items.find(li => !li.hidden)?.querySelector('.start').click(); };
+  // Choosing a tab or folder leaves the search.
+  document.addEventListener('click', e => { if (e.target.closest('a[href^="#"]')) toggleSearch(false); });
+  window.onhashchange = render;
+  render();
 
   for (const btn of document.querySelectorAll('.copy')) btn.onclick = async () => {
     await navigator.clipboard.writeText(btn.closest('.commands').querySelector('pre').textContent);

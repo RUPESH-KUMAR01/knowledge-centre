@@ -5,7 +5,11 @@ from pathlib import Path
 import hub
 
 tmp = tempfile.TemporaryDirectory()
-hub.TOOLS, hub.LOGS, hub.GRACE = Path(tmp.name), Path(tmp.name) / "logs", 0.5
+hub.TOOLS, hub.LOGS, hub.FILES, hub.GRACE = Path(tmp.name), Path(tmp.name) / "logs", Path(tmp.name) / "files", 0.5
+for doc in ("other/a", "zed/b <x>"):
+    (hub.FILES / doc).parent.mkdir(parents=True)
+    (hub.FILES / f"{doc}.html").write_text(doc)
+(hub.TOOLS / "secret.html").write_text("secret")
 for name, file, text in [("my page", "index.html", "hello"),
                          ("my server", "run.sh", "# Page, API\n\nrun api bash -c 'trap \"sleep 1; touch cleaned; exit\" TERM; echo hi; sleep 99 & wait' &\n"
                           'run page python3 -m http.server "$PORT" --bind 127.0.0.1'),
@@ -50,6 +54,11 @@ assert get("/log/..%2F..")[0] == 404
 assert get("/t/..%2F..")[0] == 404
 assert get("/", Host="evil.com")[0] == 302
 assert get("/live/my%20page", Origin="http://evil.com", **{"Sec-WebSocket-Key": "x"})[0] == 403
+assert list(hub.docs()) == ["zed", "other"]
+assert "b \\u003cx>" in get("/")[1]
+assert get("/docs/zed/b%20%3Cx%3E.html") == (200, "zed/b <x>")
+for bad in ("/docs/..%2Fsecret.html", "/docs/other/..%2F..%2Fsecret.html", "/docs/other/nope.html", "/docs/other"):
+    assert get(bad)[0] == 404, bad
 assert not hub.running, "nothing may start before a tab opens"
 
 for name in ("my page", "my server"):
