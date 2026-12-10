@@ -6,14 +6,14 @@ argument-hint: "[tool name | project folder]"
 
 # make-tool
 
-The hub is `~/Desktop/projects/knowledge-centre`. Every folder in `tools/` is one block in its UI, and the folder name is the name shown. New folders appear on the next page refresh, so nothing needs restarting.
+The hub folder, called `<hub>` below, is `realpath ~/.claude/skills/make-tool/../..`. Every folder in `tools/` is one block in its UI, and the folder name is the name shown. New folders appear on the next page refresh, so nothing needs restarting.
 
 Request: $ARGUMENTS
 
 ## Starting a tool ("start X", "open X")
 
-1. `ls ~/Desktop/projects/knowledge-centre/tools` and pick the matching name. If nothing matches, or several do, say so and list the names.
-2. `systemctl --user start knowledge-centre` (does nothing if it is already up).
+1. `ls <hub>/tools` and pick the matching name. If nothing matches, or several do, say so and list the names.
+2. `systemctl --user start knowledge-centre` (does nothing if it is already up; if that service is not installed, run `python3 <hub>/hub.py` in the background).
 3. `xdg-open "http://127.0.0.1:7777/t/<name, URL-encoded>"`
 
 That is all. Opening the tab is what starts the servers, and closing it stops them. Never start a tool's servers yourself.
@@ -23,14 +23,14 @@ That is all. Opening the tab is what starts the servers, and closing it stops th
 Work out what is being added:
 
 - **A folder path:** that existing project.
-- **A name:** a new tool. Follow the user's lavish-first rule before building it.
+- **A name:** a new tool. If the user wants plans reviewed before you build, do that first.
 - **Nothing:** what was just built in this conversation, otherwise the current project folder. If neither is clear, ask.
 
 Name it in plain lower-case words with spaces, like `base64 encoder`. If that name already exists, ask before replacing it.
 
 ### A single page with no backend
 
-Save it as `tools/<name>/index.html`, self-contained. For UI work apply the baseline-ui and fixing-accessibility skills, and match the look of `tools/base64 encoder/index.html`.
+Save it as `tools/<name>/index.html`, self-contained. For UI work apply any UI and accessibility skills installed, and match the look of `tools/base64 encoder/index.html`.
 
 ### Anything with a server, or an existing project
 
@@ -39,8 +39,8 @@ Leave the project where it is. Read its README and config to find every process 
 ```bash
 # Page, Python API
 
-cd ~/Desktop/projects/example
-run update ~/Desktop/projects/knowledge-centre/update.sh . frontend
+cd ~/code/example
+run update <hub>/update.sh . frontend
 API_PORT=$((PORT - 10000))
 
 # 1. API
@@ -62,8 +62,6 @@ run page npx vite --host 127.0.0.1 --port $PORT --strictPort
 - Nothing may daemonise or detach: everything must die with the script. Run containers in the foreground (`docker compose up <service> &`, never `-d`), and skip any that are already running so closing the tab does not stop the user's own copy.
 - The page is shown in an iframe. If it sends `X-Frame-Options` or a `frame-ancestors` policy, tell the user.
 - Put no secrets in run.sh; it is shown by the Commands button. Load the project's `.env`.
-
-`tools/event management/run.sh` is a full working example.
 
 ## Check it, then report
 

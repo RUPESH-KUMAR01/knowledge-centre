@@ -2,11 +2,12 @@
 Description=Knowledge centre (http://127.0.0.1:7777)
 
 [Service]
-ExecStart=/home/rupesh/miniconda3/bin/python3 /home/rupesh/Desktop/projects/knowledge-centre/hub.py
+# %h is your home folder: change this path if you cloned elsewhere
+ExecStart=/usr/bin/python3 %h/knowledge-centre/hub.py
 # Don't pop open a browser window at login
 Environment=BROWSER=true
-# systemd's default PATH lacks conda and nvm, which tools' run.sh may need
-Environment=PATH=/home/rupesh/.local/bin:/home/rupesh/.nvm/versions/node/v22.18.0/bin:/home/rupesh/miniconda3/bin:/usr/local/bin:/usr/bin:/bin
+# systemd's PATH is minimal: add wherever your tools' commands live (node, docker, ...)
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
 Restart=on-failure
 # On stop, let the hub shut each tool down cleanly first
 KillMode=mixed

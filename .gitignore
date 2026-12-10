@@ -1,5 +1,8 @@
 logs/
 __pycache__/
+.lavish/
+# Your own tools and documents stay private
 files/*
 !files/.gitkeep
-.lavish/
+tools/*
+!tools/base64 encoder/
