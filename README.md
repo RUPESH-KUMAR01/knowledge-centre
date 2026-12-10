@@ -1,22 +1,22 @@
 # Knowledge centre
 
-**One page on your laptop that starts any of your projects, and keeps the docs you make about them.**
+**One home for all the HTML docs you ask AI to make, filed by project and searchable. It starts your projects too.**
 
-[![Demo: starting a project, reading its logs, closing it, and browsing docs](media/demo.gif)](media/demo.mp4)
+[![Demo: browsing docs by project, opening one, searching, and starting a project](media/demo.gif)](media/demo.mp4)
 
-[Watch it full size (51 seconds)](media/demo.mp4)
+[Watch it full size (42 seconds)](media/demo.mp4)
 
 ## What it solves
 
-If you build a lot of small tools and side projects, you probably know these:
+Ask Claude for a diagram, a plan or a cheat sheet as a web page, and you get a lovely HTML file. Do it every day and you have dozens, spread over folders and downloads, and you can't find the one you want.
 
 | The problem | What this does |
 |---|---|
-| "How do I start this one again?" | Every project is a block with a **Start** button. |
-| It needs a database, an API and a page, in three terminals | Start brings them all up, in order, and opens the page. |
-| Forgotten servers eating ports and memory | Close the tab and everything it started shuts down. |
-| "Why isn't it working?" | **Logs** shows every server's output, live, in one place. |
-| HTML files and notes scattered everywhere | **Docs** files them by project, and one search covers it all. |
+| HTML docs scattered everywhere | **Docs** is a file explorer with a folder for each project. |
+| "Where did that diagram go?" | One search covers every doc and tool. |
+| Filing each one by hand | `/make-html` writes the doc and puts it in the right folder. |
+| "How do I start this project again?" | Every project has a **Start** button that brings up all its servers. |
+| Forgotten servers left running | Close the tab, and everything it started shuts down. |
 
 ## Quick start
 
@@ -28,9 +28,22 @@ cd knowledge-centre
 python3 hub.py
 ```
 
-It opens http://127.0.0.1:7777. Try **base64 encoder**, then add your own.
+It opens http://127.0.0.1:7777. Your docs are under **Docs**, and everything you can start is under **Tools**.
 
-## Add your own
+## Add a document
+
+Save any HTML file as `files/<project>/<name>.html`, and it appears in the Docs tab. Or let [Claude Code](#use-it-with-claude-code) write and file it:
+
+```
+/make-html my-project endpoints as a diagram
+/make-html git cheat sheet
+```
+
+The first goes in `my-project`. The second isn't about a project, so it goes in `other`.
+
+Documents open in a sandbox, so a script inside one can't read your other docs or start anything.
+
+## Add a tool or project
 
 Each folder in `tools/` is one block, named after the folder. Refresh the page to see it.
 
@@ -60,8 +73,6 @@ run update ~/path/to/knowledge-centre/update.sh
 
 It only fast-forwards, so it never overwrites work you haven't committed. It does mean Start runs whatever was last pushed, so use it only on repos you trust.
 
-**A document:** save it as `files/<project>/<name>.html`.
-
 Git ignores the tools and documents you add, so they stay private.
 
 ## Use it with Claude Code
@@ -70,10 +81,10 @@ Two skills add things for you:
 
 | Type this | And it |
 |---|---|
+| `/make-html my-project endpoints as a diagram` | reads the code, writes the document, and files it |
 | `/make-tool JSON formatter` | builds a tool and adds its block |
 | `/make-tool ~/code/my-project` | works out how to start a project, tests it, and adds its block |
 | `start my-project` | opens it |
-| `/make-html my-project endpoints as a diagram` | reads the code, writes the document, and files it |
 
 ```bash
 ln -s "$PWD/skills/make-tool" "$PWD/skills/make-html" ~/.claude/skills/
